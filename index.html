@@ -1,0 +1,1335 @@
+<!doctype html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>NLP en producción audiovisual</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        :root {
+            --bg: #050816;
+            --cyan: #34d9ff;
+            --violet: #a9cdfc;
+            --pink: #ed62d5;
+            --gold: #ffc65c;
+            --lime: #7ee787;
+            --ink: #f1f5ff;
+            --muted: #9da9c8;
+            --line: #628bff47
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: 'DM Sans', sans-serif
+        }
+
+        body:before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background: radial-gradient(circle at 50% 20%, #4048b42e, transparent 34%), radial-gradient(circle at 10% 70%, #34d9ff14, transparent 28%), radial-gradient(circle at 90% 60%, #ed62d514, transparent 25%)
+        }
+
+        .page {
+            max-width: 1400px;
+            margin: auto;
+            padding: 0 26px 24px
+        }
+
+        .top,
+        .bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center
+        }
+
+        .top {
+            padding: 18px 4px;
+            border-bottom: 1px solid var(--line);
+            margin-bottom: 19px
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            font: 700 15px 'Space Grotesk';
+            letter-spacing: .08em;
+            text-transform: uppercase
+        }
+
+        .mark {
+            width: 34px;
+            height: 34px;
+            border: 1px solid var(--cyan);
+            border-radius: 10px;
+            display: grid;
+            place-items: center;
+            color: var(--cyan);
+            box-shadow: 0 0 22px #34d9ff40
+        }
+
+        .meta,
+        .bottom {
+            font-size: 10px;
+            color: var(--muted)
+        }
+
+        .meta {
+            letter-spacing: .08em;
+            text-transform: uppercase
+        }
+
+        .meta b,
+        .bottom b {
+            color: var(--cyan)
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: 270px minmax(480px, 1fr) 300px;
+            gap: 20px;
+            align-items: start
+        }
+
+        .rail {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            position: sticky;
+            top: 14px
+        }
+
+        .eyebrow {
+            font-size: 10px;
+            letter-spacing: .18em;
+            text-transform: uppercase;
+            color: var(--cyan);
+            font-weight: 700
+        }
+
+        .title {
+            font: 700 clamp(24px, 3vw, 40px)/0.9 'Space Grotesk';
+            letter-spacing: -.04em;
+            margin: 7px 0 8px
+        }
+
+        .title span {
+            color: var(--violet)
+        }
+
+        .sub,
+        .howto {
+            font-size: 11px;
+            line-height: 1.5;
+            color: var(--muted);
+            margin: 0
+        }
+
+        .howto {
+            font-size: 9.5px;
+            font-style: italic;
+            margin: 0 0 10px
+        }
+
+        .box {
+            background: linear-gradient(145deg, #101a38eb, #080e23dc);
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: inset 0 1px #ffffff08, 0 14px 40px #00000029
+        }
+
+        .box2 {
+            padding: 15px;
+        }
+
+        .box h2 {
+            font: 600 11px 'Space Grotesk';
+            letter-spacing: .13em;
+            text-transform: uppercase;
+            color: var(--cyan);
+            margin: 0 0 4px;
+            display: flex;
+            gap: 7px;
+            align-items: center
+        }
+
+        .definition {
+            font-size: 12px;
+            line-height: 1.55
+        }
+
+        .definition strong,
+        .detail b {
+            color: var(--gold)
+        }
+
+        .acc-list {
+            display: grid;
+            gap: 7px
+        }
+
+        .acc {
+            border: 1px solid #628bff38;
+            background: #34d9ff0b;
+            border-radius: 10px;
+            overflow: hidden;
+            transition: .2s
+        }
+
+        .acc:hover {
+            border-color: var(--cyan)
+        }
+
+        .acc.active {
+            border-color: var(--gold);
+            background: #ffc65c19
+        }
+
+        .acc-head {
+            display: grid;
+            grid-template-columns: 22px 1fr 14px;
+            gap: 8px;
+            align-items: center;
+            padding: 9px 10px;
+            cursor: pointer
+        }
+
+        .acc-head .ic {
+            color: var(--violet);
+            font-size: 12px;
+            text-align: center
+        }
+
+        .acc.active .ic,
+        .acc.active b,
+        .acc.active .chev {
+            color: var(--gold)
+        }
+
+        .acc-head b {
+            display: block;
+            font-size: 11px
+        }
+
+        .acc-head small {
+            display: block;
+            font-size: 9px;
+            color: var(--muted);
+            margin-top: 2px
+        }
+
+        .chev {
+            font-size: 9px;
+            color: var(--muted);
+            transition: .2s
+        }
+
+        .acc.active .chev {
+            transform: rotate(180deg)
+        }
+
+        .acc-body {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height .28s
+        }
+
+        .acc.active .acc-body {
+            max-height: 230px
+        }
+
+        .acc-body-in {
+            padding: 0 12px 12px;
+            font-size: 10.5px;
+            line-height: 1.55
+        }
+
+        .tag-mini {
+            display: inline-block;
+            margin-top: 6px;
+            font-size: 8.5px;
+            padding: 3px 7px;
+            border-radius: 15px;
+            background: #34d9ff22;
+            color: var(--cyan);
+            font-weight: 700
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 13px
+        }
+
+        .hero h1 {
+            font: 500 clamp(21px, 3vw, 20px)/0.5 'Space Grotesk';
+            margin: 0;
+            letter-spacing: -.04em
+        }
+
+        .hero h1 span {
+            color: var(--cyan)
+        }
+
+        .hero p {
+            font-size: 10px;
+            color: var(--muted);
+            margin: 6px 0 0
+        }
+
+        .core {
+            height: min(52vh, 320px);
+            min-height: 300px;
+            position: relative;
+            border: 1px solid var(--line);
+            border-radius: 25px;
+            background: radial-gradient(circle at 50% 47%, #5052d233, transparent 27%), linear-gradient(145deg, #0a122de0, #050816cc);
+            overflow: hidden;
+            margin-bottom: 13px
+        }
+
+        .core:before,
+        .core:after {
+            content: "";
+            position: absolute;
+            border: 1px solid #34d9ff1f;
+            border-radius: 50%;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%)
+        }
+
+        .core:before {
+            width: 230px;
+            height: 230px
+        }
+
+        .core:after {
+            width: 370px;
+            height: 370px;
+            border-color: #9b7cff1c
+        }
+
+        .grid {
+            position: absolute;
+            inset: 0;
+            opacity: .12;
+            background-image: linear-gradient(#4b73ff38 1px, transparent 1px), linear-gradient(90deg, #4b73ff38 1px, transparent 1px);
+            background-size: 38px 38px;
+            mask-image: radial-gradient(circle, black, transparent 78%)
+        }
+
+        .orbit {
+            position: absolute;
+            inset: 0;
+            z-index: 2
+        }
+
+        .line {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            height: 1px;
+            transform-origin: left center;
+            width: 38%;
+            background: linear-gradient(90deg, #34d9ffb8, transparent);
+            opacity: .6
+        }
+
+        .l1 {
+            transform: rotate(-155deg)
+        }
+
+        .l2 {
+            transform: rotate(-28deg)
+        }
+
+        .l3 {
+            transform: rotate(28deg)
+        }
+
+        .l4 {
+            transform: rotate(155deg)
+        }
+
+        .l5 {
+            transform: rotate(90deg)
+        }
+
+        .l6 {
+            transform: rotate(-90deg)
+        }
+
+        .node {
+            position: absolute;
+            width: 130px;
+            min-height: 54px;
+            padding: 7px;
+            border: 1px solid #34d9ff61;
+            background: #09122bed;
+            border-radius: 11px;
+            text-align: center;
+            line-height: 1;
+            cursor: pointer;
+            transition: .25s
+        }
+
+        .node:hover {
+            border-color: var(--cyan);
+            box-shadow: 0 0 15px #34d9ff4d
+        }
+
+        .node.active {
+            border-color: var(--gold);
+            background: #ffc65c26;
+            box-shadow: 0 0 25px #ffc65c66;
+            transform: scale(1.09);
+            animation: pulse 1.5s infinite
+        }
+
+        .node i {
+            display: block;
+            color: var(--cyan);
+            font-size: 13px;
+            margin-bottom: 4px
+        }
+
+        .node b {
+            font-size: 8.5px
+        }
+
+        .node.active i,
+        .node.active b {
+            color: var(--gold)
+        }
+
+        @keyframes pulse {
+            50% {
+                box-shadow: 0 0 35px #ffc65c99
+            }
+        }
+
+        .n1 {
+            left: 5%;
+            top: 11%
+        }
+
+        .n2 {
+            right: 5%;
+            top: 11%
+        }
+
+        .n3 {
+            left: 2%;
+            bottom: 10%
+        }
+
+        .n4 {
+            right: 2%;
+            bottom: 10%
+        }
+
+        .n5 {
+            left: 50%;
+            top: 1%;
+            transform: translateX(-50%)
+        }
+
+        .n6 {
+            left: 50%;
+            bottom: 1%;
+            transform: translateX(-50%)
+        }
+
+        .node.active.n5,
+        .node.active.n6 {
+            transform: translateX(-50%) scale(1.09)
+        }
+
+        .center-node {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 136px;
+            height: 136px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            text-align: center;
+            background: radial-gradient(circle at 35% 30%, #27377d, #11183d 57%, #0a1027);
+            border: 2px solid var(--cyan);
+            box-shadow: 0 0 0 7px #34d9ff0a, 0 0 38px #34d9ff33;
+            z-index: 5
+        }
+
+        .center-node:after {
+            content: "";
+            position: absolute;
+            inset: -13px;
+            border: 1px dashed #ed62d577;
+            border-radius: 50%;
+            animation: spin 22s linear infinite
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        .center-node i {
+            font-size: 19px;
+            color: var(--cyan);
+            display: block;
+            margin-bottom: 5px
+        }
+
+        .center-node strong {
+            font: 700 13px 'Space Grotesk'
+        }
+
+        .center-node small {
+            display: block;
+            color: var(--muted);
+            font-size: 8px;
+            margin-top: 4px;
+            line-height: 1.2
+        }
+
+        .sentence {
+            border: 1px solid #ffc65c59;
+            border-radius: 12px;
+            background: #000000;
+            padding: 11px 14px;
+            margin-bottom: 13px;
+            text-align: center
+        }
+
+        .sentence-label {
+            font-size: 8.5px;
+            letter-spacing: .13em;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin-bottom: 6px
+        }
+
+        .sentence-text {
+            font-size: 12px;
+            line-height: 1.7
+        }
+
+        .word {
+            color: var(--cyan);
+            border-bottom: 1px solid var(--cyan);
+            cursor: pointer;
+            font-weight: 600;
+            padding: 2px 3px;
+            border-radius: 4px;
+            display: inline-block;
+            transition: .2s
+        }
+
+        .word:hover {
+            background: #34d9ff24
+        }
+
+        .word.active {
+            background: #ffc65c47;
+            color: var(--gold);
+            border-bottom-color: var(--gold);
+            box-shadow: 0 0 11px #ffc65c59
+        }
+
+        .tk {
+            display: inline-block;
+            margin: 0 1px;
+            transition: 0.2s;
+        }
+
+        .show-tokens .tk {
+            color: var(--cyan);
+            background: #34d9ff15;
+            padding: 1px 3px;
+            border-radius: 4px;
+            border: 1px dashed #34d9ff55;
+        }
+
+        .show-tokens .tk::before {
+            content: "[";
+            color: var(--gold);
+            font-weight: bold;
+        }
+
+        .show-tokens .tk::after {
+            content: "]";
+            color: var(--gold);
+            font-weight: bold;
+        }
+
+        .show-tokens .tk .word {
+            border-bottom: none;
+            color: var(--ink);
+        }
+
+        .show-tokens .tk .word.active {
+            background: var(--gold);
+            color: #000;
+        }
+
+        .lemma {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed #ffffff20;
+            font-size: 10px;
+            color: var(--muted);
+            cursor: pointer;
+            border-radius: 7px
+        }
+
+        .lemma.active {
+            background: #ffc65c19;
+            color: var(--gold)
+        }
+
+        .lemma b {
+            color: var(--cyan)
+        }
+
+        .lemma.active b {
+            color: var(--gold)
+        }
+
+        .pipeline {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 6px;
+            margin: 10px 0 8px
+        }
+
+        .step {
+            border: 1px solid var(--line);
+            background: #34d9ff0d;
+            border-radius: 9px;
+            padding: 8px 5px;
+            text-align: center;
+            cursor: pointer;
+            transition: .2s
+        }
+
+        .step:hover {
+            border-color: var(--cyan)
+        }
+
+        .step.active {
+            border-color: var(--gold);
+            background: #ffc65c26
+        }
+
+        .step i {
+            display: block;
+            color: var(--violet);
+            font-size: 13px;
+            margin-bottom: 4px
+        }
+
+        .step b {
+            font-size: 8.5px;
+            line-height: 1.2;
+            display: block
+        }
+
+        .step.active i,
+        .step.active b {
+            color: var(--gold)
+        }
+
+        .step-detail {
+            font-size: 10px;
+            color: var(--muted);
+            line-height: 1.5;
+            min-height: 48px
+        }
+
+        .step-detail b {
+            color: var(--gold)
+        }
+
+        .tagline {
+            display: block;
+            color: var(--cyan);
+            font-weight: 700;
+            font-size: 8.5px;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            margin-bottom: 4px
+        }
+
+        .app-title {
+            font: 600 12px 'Space Grotesk';
+            color: var(--gold);
+            margin: 18px 0 9px;
+            letter-spacing: .04em;
+            text-transform: uppercase
+        }
+
+        .apps {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 9px
+        }
+
+        .app {
+            border: 1px solid #ffc65c59;
+            border-radius: 12px;
+            background: linear-gradient(145deg, #ffc65c14, #101a38cc);
+            padding: 11px;
+            cursor: pointer;
+            transition: .2s
+        }
+
+        .app:hover {
+            border-color: var(--cyan)
+        }
+
+        .app.active {
+            border-color: var(--gold);
+            box-shadow: 0 0 20px #ffc65c4d;
+            background: #ffc65c2b
+        }
+
+        .app-cat {
+            font-size: 8px;
+            color: var(--cyan);
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .app-cat i {
+            font-size: 11px;
+        }
+
+        .app-name {
+            display: block;
+            font: 700 12.5px 'Space Grotesk';
+            color: var(--gold);
+            margin-bottom: 3px;
+        }
+
+        .app small {
+            display: block;
+            font-size: 8.5px;
+            color: var(--muted);
+            margin-top: 3px
+        }
+
+        .app-detail {
+            display: none;
+            margin-top: 9px;
+            padding-top: 8px;
+            border-top: 1px solid #ffc65c4d;
+            font-size: 10px;
+            line-height: 1.5;
+            color: var(--muted)
+        }
+
+        .app.active .app-detail {
+            display: block
+        }
+
+        .app-detail b {
+            color: var(--gold)
+        }
+
+        .split {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px
+        }
+
+        .mini {
+            font-size: 9.5px;
+            line-height: 1.45
+        }
+
+        .mini h3 {
+            margin: 0 0 5px;
+            font-size: 9px;
+            text-transform: uppercase
+        }
+
+        .good h3 {
+            color: var(--lime)
+        }
+
+        .bad h3 {
+            color: var(--pink)
+        }
+
+        .mini ul {
+            margin: 0;
+            padding-left: 13px;
+            color: var(--muted)
+        }
+
+        .refs a {
+            color: var(--cyan);
+            text-decoration: none;
+            display: block;
+            margin-top: 6px;
+            font-size: 9.5px
+        }
+
+        .refs a:hover {
+            text-decoration: underline
+        }
+
+        .bibliography {
+            font-size: 8.5px;
+            line-height: 1.45;
+            color: var(--muted);
+            margin-top: 10px
+        }
+
+        .bibliography b {
+            color: var(--gold)
+        }
+
+        .legend {
+            border-top: 1px solid #ffffff14;
+            margin-top: 10px;
+            padding-top: 9px;
+            font-size: 8.5px;
+            line-height: 1.55;
+            color: var(--muted)
+        }
+
+        .legend b {
+            color: var(--gold)
+        }
+
+        .legend .cyan {
+            color: var(--cyan)
+        }
+
+        .legend .line-key {
+            color: #aeb9ff
+        }
+
+        .bottom {
+            padding: 14px 4px 0;
+            border-top: 1px solid var(--line);
+            margin-top: 18px
+        }
+
+        .bottom b {
+            color: var(--cyan)
+        }
+
+        @media(max-width:1050px) {
+            .board {
+                grid-template-columns: 1fr
+            }
+
+            .rail {
+                position: static
+            }
+
+            .core {
+                height: 320px
+            }
+        }
+
+        @media(max-width:620px) {
+            .pipeline {
+                grid-template-columns: repeat(3, 1fr)
+            }
+
+            .apps {
+                grid-template-columns: 1fr
+            }
+
+            .split {
+                grid-template-columns: 1fr
+            }
+
+            .core {
+                min-height: 400px
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="page">
+        <header class="top">
+            <div class="brand"><span class="mark"><i class="fa-solid fa-language"></i></span>NLP <span
+                    style="color:var(--muted);font-weight:500">· Producción audiovisual</span></div>
+            <div class="meta"><b>Lenguaje de Procesamiento Natural</b> &nbsp;|&nbsp; INFOGRAFÍA INTERACTIVA · </div>
+        </header>
+        <div class="board">
+            <aside class="rail">
+                <div>
+                    <div class="eyebrow">El lenguaje se vuelve dato</div>
+                    <div class="title">NLP en el<br><span>universo audiovisual</span></div>
+                    <p class="sub">Haz clic en cualquier elemento interactivo para descubrir las relaciones
+                        conceptuales.</p>
+                </div>
+                <div class="box2">
+                    <h2><i class="fa-solid fa-microchip"></i> NLP</h2>
+                    <div class="definition">El <strong>Procesamiento de Lenguaje Natural</strong> 
+                        es una rama de la inteligencia artificial que se enfoca en la interacción 
+                        entre las computadoras y el lenguaje humano. 
+                        Su objetivo es permitir que las máquinas comprendan, interpreten 
+                        y generen texto de manera similar a como lo hacemos los humanos.</div>
+                </div>                
+                <div class="box">
+                    <h2><i class="fa-solid fa-atom"></i> Conceptos Fundamentales</h2>
+                    <p class="howto">Definiciones técnicas del Procesamiento de Lenguaje Natural (NLP).</p>
+                    <div class="acc-list">
+                        <div class="acc" data-c="tok">
+                            <div class="acc-head"><i class="fa-solid fa-scissors ic"></i>
+                                <div><b>Tokenización</b><small>División en unidades básicas</small></div><i
+                                    class="fa-solid fa-chevron-down chev"></i>
+                            </div>
+                            <div class="acc-body">
+                                <div class="acc-body-in">Divide una oración en palabras o segmentos manejables llamados
+                                    "tokens": <b>[Laura] [entrevista] [al] [director]</b>. Herramientas: NLTK y
+                                    spaCy.<br><span class="tag-mini">NLTK + spaCy</span></div>
+                            </div>
+                        </div>
+                        <div class="acc" data-c="stop">
+                            <div class="acc-head"><i class="fa-solid fa-filter ic"></i>
+                                <div><b>Stop words</b><small>Filtrado de ruido léxico</small></div>
+                                <i class="fa-solid fa-chevron-down chev"></i>
+                            </div>
+                            <div class="acc-body">
+                                <div class="acc-body-in">Elimina palabras muy comunes como <b>el, y, en</b>, que
+                                    conectan la oración pero no aportan significado directo al análisis informático.
+                                    Herramientas: NLTK y spaCy.<br><span class="tag-mini">NLTK + spaCy</span></div>
+                            </div>
+                        </div>
+                        <div class="acc" data-c="lem">
+                            <div class="acc-head"><i class="fa-solid fa-seedling ic"></i>
+                                <div><b>Lematización y Stemming</b><small>Reducción a la raíz léxica</small></div><i
+                                    class="fa-solid fa-chevron-down chev"></i>
+                            </div>
+                            <div class="acc-body">
+                                <div class="acc-body-in">Convierte variaciones verbales a su forma base (lematización) o
+                                    recorta las terminaciones (stemming). Ejemplo: <b>entrevistando, entrevistó →
+                                        entrevistar</b>. Herramientas: NLTK y spaCy.<br><span class="tag-mini">NLTK +
+                                        spaCy</span></div>
+                            </div>
+                        </div>
+                        <div class="acc" data-c="pos">
+                            <div class="acc-head"><i class="fa-solid fa-diagram-project ic"></i>
+                                <div><b>POS Tagging</b><small>Asignación de categorías</small>
+                                </div><i class="fa-solid fa-chevron-down chev"></i>
+                            </div>
+                            <div class="acc-body">
+                                <div class="acc-body-in">Identifica la función de cada palabra en la oración:
+                                    <b>Laura</b> = sustantivo propio; <b>entrevista</b> = verbo. 
+                                    <br><span class="tag-mini">NLTK + spaCy</span></div>
+                            </div>
+                        </div>
+                        <div class="acc" data-c="vec">
+                            <div class="acc-head"><i class="fa-solid fa-cubes ic"></i>
+                                <div><b>Vectorización y Bolsa de Palabras</b><small>Representación numérica
+                                        (BoW)</small></div><i class="fa-solid fa-chevron-down chev"></i>
+                            </div>
+                            <div class="acc-body">
+                                <div class="acc-body-in">La Bolsa de Palabras (BoW) cuenta cuántas veces aparece cada
+                                    término. La Vectorización convierte significados en coordenadas numéricas.
+                                    Herramientas: Gensim y spaCy.<br><span class="tag-mini">Gensim + spaCy</span></div>
+                            </div>
+                        </div>
+                        <div class="acc" data-c="ner">
+                            <div class="acc-head"><i class="fa-solid fa-tags ic"></i>
+                                <div><b>Reconocimiento de Entidades (NER)</b><small>Identificación de sujetos
+                                        propios</small></div><i class="fa-solid fa-chevron-down chev"></i>
+                            </div>
+                            <div class="acc-body">
+                                <div class="acc-body-in">Localiza y clasifica nombres de personas, organizaciones o
+                                    ubicaciones: <b>Andrés</b> = persona; <b>Bogotá</b> = lugar. Herramienta:
+                                    spaCy.<br><span class="tag-mini">spaCy</span></div>
+                            </div>
+                        </div>
+                        <div class="acc" data-c="mod">
+                            <div class="acc-head"><i class="fa-solid fa-robot ic"></i>
+                                <div><b>Modelos de Lenguaje</b><small>Algoritmos de predicción</small></div><i
+                                    class="fa-solid fa-chevron-down chev"></i>
+                            </div>
+                            <div class="acc-body">
+                                <div class="acc-body-in">Algoritmos que calculan qué palabra sigue a continuación, como
+                                    Transformers, BERT o GPT. Proveídos principalmente por Hugging Face.<br><span
+                                        class="tag-mini">Transformers</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+            <section class="center">
+                <div class="hero">
+                    <h1>De una frase a una <span>decisión editorial</span></h1>
+                    <p>Haz clic en cualquier nodo las etapas del pipeline</p>
+                </div>
+                <div class="core">
+                    <div class="grid"></div>
+                    <div class="orbit">
+                        <div class="line l1"></div>
+                        <div class="line l2"></div>
+                        <div class="line l3"></div>
+                        <div class="line l4"></div>
+                        <div class="line l5"></div>
+                        <div class="line l6"></div>
+                        <div class="node n1" data-c="tok"><i class="fa-solid fa-scissors"></i><b>Tokenización</b></div>
+                        <div class="node n2" data-c="ner"><i class="fa-solid fa-location-dot"></i><b>Reconocimiento de
+                                Entidades - NER</b></div>
+                        <div class="node n3" data-c="vec"><i class="fa-solid fa-cubes"></i><b>Vectorización y BoW</b>
+                        </div>
+                        <div class="node n4" data-c="pos"><i class="fa-solid fa-diagram-project"></i><b>POS Tagging
+                                <br> Etiquetado Gramatical </b></div>
+                        <div class="node n5" data-c="stop"><i class="fa-solid fa-filter"></i><b>Stop words<br> 
+                                Palabras de Parada</b></div>
+                        <div class="node n6" data-c="lem"><i class="fa-solid fa-seedling"></i><b>Lematización y
+                                Stemming</b></div>
+                        <div class="center-node">
+                            <div><i class="fa-solid fa-brain"></i><strong>NLP</strong><small>Transformar lenguaje<br>en
+                                    datos analizables</small></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="sentence">
+                    <div class="sentence-label">Ejemplo Interactivo · Análisis Textual</div>
+                    <div class="sentence-text">“<span class="tk"><span class="word" data-c="ner">Laura</span></span>
+                        <span class="tk"><span class="word" data-c="pos">entrevista</span></span> <span class="tk"><span
+                                class="word" data-c="stop">al</span></span> <span class="tk"><span class="word"
+                                data-c="pos">director</span></span> <span class="tk"><span class="word"
+                                data-c="ner">Andrés</span></span> <span class="tk"><span class="word"
+                                data-c="stop">en</span></span> <span class="tk"><span class="word"
+                                data-c="ner">Bogotá</span></span> <span class="tk"><span class="word"
+                                data-c="stop">sobre</span></span> <span class="tk"><span class="word"
+                                data-c="stop">el</span></span> <span class="tk"><span class="word"
+                                data-c="vec">documental</span></span> <span class="tk"><span class="word"
+                                data-c="vec">Memorias</span></span> <span class="tk"><span class="word"
+                                data-c="stop">del</span></span> <span class="tk"><span class="word"
+                                data-c="vec">río</span></span><span class="tk"><span class="word"
+                                data-c="tok">.</span></span>”</div>
+                    <div class="lemma" data-c="lem">🔤 Lematización: <b>entrevistando · entrevistó · entrevistas</b> →
+                        <b>entrevistar</b></div><br>
+                    <p class="howto">La frase es un ejemplo didáctico: haz clic las palabras resaltadas. </p>
+                </div>
+                <div class="box">
+                    <h2><i class="fa-solid fa-route"></i> Preprocesamiento Básico de Texto</h2>
+                    <p class="howto">Fases necesarias para "limpiar" el texto antes de que la computadora pueda
+                        analizarlo.</p>
+                    <div class="pipeline">
+                        <div class="step" data-p="0"><i class="fa-solid fa-file-lines"></i><b>1. Entrada</b></div>
+                        <div class="step" data-p="1"><i class="fa-solid fa-font"></i><b>2. Minúsculas</b></div>
+                        <div class="step" data-p="2"><i class="fa-solid fa-broom"></i><b>3. Puntuación</b></div>
+                        <div class="step" data-p="3"><i class="fa-solid fa-scissors"></i><b>4. Tokenización</b></div>
+                        <div class="step" data-p="4"><i class="fa-solid fa-filter"></i><b>5. Stopwords</b></div>
+                        <div class="step" data-p="5"><i class="fa-solid fa-seedling"></i><b>6. Lematización</b></div>
+                    </div>
+                    <div class="step-detail" id="step-detail"><span class="tagline">Selecciona una etapa
+                            numérica</span>La explicación detallada aparecerá aquí.</div>
+                </div>
+                <h2 class="app-title"><i class="fa-solid fa-film"></i> Tres Aplicaciones Prácticas del NLP en la
+                    Industria Audiovisual</h2>
+                <div class="apps">
+                    <div class="app" data-app="class">
+                        <div class="app-cat"><i class="fa-solid fa-layer-group"></i> 01 · Clasificación de Texto</div>
+                        <span class="app-name">ScriptBook</span>
+                        <small>Transformers · TextBlob</small>
+                        <div class="app-detail"><b>Proceso:</b> La computadora lee guiones y los clasifica
+                            automáticamente por género o audiencia potencial.<br><b>Valor Industrial:</b> Agiliza a las
+                            productoras la organización de grandes volúmenes de proyectos escritos.<br><b>Límite:</b>
+                            Los textos abstractos o de "género híbrido" suelen confundir al sistema.</div>
+                    </div>
+                    <div class="app" data-app="archive">
+                        <div class="app-cat"><i class="fa-solid fa-tags"></i> 02 · Reconocimiento de Entidades (NER)
+                        </div>
+                        <span class="app-name">Azure AI Video Indexer</span>
+                        <small>spaCy · NER</small>
+                        <div class="app-detail"><b>Proceso:</b> El sistema rastrea nombres de personas, lugares o marcas
+                            comerciales dentro de transcripciones de entrevistas.<br><b>Valor Industrial:</b> Permite
+                            catalogar archivos audiovisuales para encontrar el minuto exacto donde se mencionó un tema o
+                            locación.<br><b>Límite:</b> Dificultad para diferenciar ambigüedades, ej: "Blanco" como
+                            apellido vs. "blanco" como color.</div>
+                    </div>
+                    <div class="app" data-app="sentiment">
+                        <div class="app-cat"><i class="fa-solid fa-face-smile"></i> 03 · Análisis de Sentimientos</div>
+                        <span class="app-name">IBM Watson NLU</span>
+                        <small>TextBlob · Transformers</small>
+                        <div class="app-detail"><b>Proceso:</b> Algoritmos analizan críticas de cine o comentarios en
+                            redes sociales para determinar si la opinión general es positiva o negativa.<br><b>Valor
+                                Industrial:</b> Facilita a los estudios cinematográficos medir la recepción y el éxito
+                            de una producción sin leer manualmente miles de reseñas.<br><b>Límite:</b> La Inteligencia
+                            Artificial no comprende bien el sarcasmo ni la ironía.</div>
+                    </div>
+                </div>
+            </section>
+            <aside class="rail">
+                <div class="box">
+                    <h2><i class="fa-solid fa-layer-group"></i> Librerías</h2>
+                    <p class="howto">Herramientas o paquetes de código pre-fabricados que los desarrolladores utilizan
+                        para no empezar desde cero.</p>
+                    <div class="acc-list">
+                        <div class="acc" data-lib="nltk">
+                            <div class="acc-head"><i class="fa-solid fa-book ic"></i>
+                                <div><b>01 · NLTK</b><small>Análisis gramatical</small></div><i
+                                    class="fa-solid fa-chevron-down chev"></i>
+                            </div>
+                            <div class="acc-body">
+                                <div class="acc-body-in">Librería clásica utilizada para limpieza o preprocesamiento
+                                    básico (dividir oraciones, filtrar ruido, hallar raíces y etiquetado
+                                    gramatical).<br><span class="tag-mini">Tokenización · POS · Stopwords</span></div>
+                            </div>
+                        </div>
+                        <div class="acc" data-lib="spacy">
+                            <div class="acc-head"><i class="fa-solid fa-bolt ic"></i>
+                                <div><b>02 · spaCy</b><small>Alta velocidad</small></div><i
+                                    class="fa-solid fa-chevron-down chev"></i>
+                            </div>
+                            <div class="acc-body">
+                                <div class="acc-body-in">Librería de NLP moderna y eficiente, diseñada para ser rápida 
+                                    y fácil de usar en aplicaciones de producción. 
+                                    Ofrece soporte para tokenización, etiquetado gramatical, reconocimiento de entidades 
+                                    con nombre, análisis de dependencias y vectores de palabras<br><span
+                                        class="tag-mini">Tok · Stop · Lem · POS · NER · Vectores</span></div>
+                            </div>
+                        </div>
+                        <div class="acc" data-lib="gensim">
+                            <div class="acc-head"><i class="fa-solid fa-diagram-project ic"></i>
+                                <div><b>03 · Gensim</b><small>Temas y diccionarios</small></div><i
+                                    class="fa-solid fa-chevron-down chev"></i>
+                            </div>
+                            <div class="acc-body">
+                                <div class="acc-body-in">Se especializa en contar frecuencias de palabras (Bolsa de
+                                    Palabras) y convertirlas en números (Vectores) para identificar los "temas
+                                    centrales" de un documento.<br><span class="tag-mini">Diccionarios · Vectores ·
+                                        BoW</span></div>
+                            </div>
+                        </div>
+                        <div class="acc" data-lib="transformers">
+                            <div class="acc-head"><i class="fa-solid fa-robot ic"></i>
+                                <div><b>04 · Transformers</b><small>Modelos inteligentes</small></div><i
+                                    class="fa-solid fa-chevron-down chev"></i>
+                            </div>
+                            <div class="acc-body">
+                                <div class="acc-body-in">Ofrece acceso a los sistemas más avanzados de Inteligencia
+                                    Artificial, como la tecnología detrás de ChatGPT para generar texto o
+                                    traducir.<br><span class="tag-mini">Modelos de Lenguaje</span></div>
+                            </div>
+                        </div>
+                        <div class="acc" data-lib="textblob">
+                            <div class="acc-head"><i class="fa-solid fa-wand-magic-sparkles ic"></i>
+                                <div><b>05 · TextBlob</b><small>Soluciones sencillas</small></div><i
+                                    class="fa-solid fa-chevron-down chev"></i>
+                            </div>
+                            <div class="acc-body">
+                                <div class="acc-body-in">Una herramienta diseñada para principiantes, ideal para tareas
+                                    directas como identificar si una opinión es positiva o negativa (Análisis de
+                                    Sentimientos).<br><span class="tag-mini">Tok · POS · Análisis de Sentimientos</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="box">
+                    <h2><i class="fa-solid fa-scale-balanced"></i> Valor y límites</h2>
+                    <div class="split">
+                        <div class="mini good">
+                            <h3>Qué mejora</h3>
+                            <ul>
+                                <li>Automatiza tareas repetitivas</li>
+                                <li>Acelera búsquedas</li>
+                                <li>Mejora subtítulos</li>
+                                <li>Apoya decisiones</li>
+                            </ul>
+                        </div>
+                        <div class="mini bad">
+                            <h3>Qué revisar</h3>
+                            <ul>
+                                <li>Errores de transcripción</li>
+                                <li>Ironía y subtexto</li>
+                                <li>Sesgos</li>
+                                <li>Privacidad</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="box" style="margin-top:-7px; border-color:var(--gold);">
+                    <h2><i class="fa-solid fa-hand-pointer"></i> Guía de Interacción</h2>
+                    <div class="legend" style="border:none;margin:0;padding:0;color:var(--ink);">Navega por la
+                        infografía haciendo clic en los paneles interactivos: Conceptos, Etapas, Aplicaciones, 
+                        Librerías, Palabras del Ejemplo Interactivo o Nodos del Gráfico Central. Al seleccionar un elemento muestra sus relaciones.
+                        </div>
+                </div>
+                <div class="box">
+                    <h2><i class="fa-solid fa-book-open"></i> Fuentes Bibliográficas y recursos</h2>
+                    <div class="bibliography">
+                        <i>Guía de contenido unidad 1: Fundamentos 
+                        al lenguaje de procesamiento natural</i>, Cristian Camilo Tirado Cifuentes; 
+                        Jain, S., & Kinber, E. (2014). <i>Learning from Positive Data and Negative Counterexamples: 
+                        A Survey. Computing with New Resources</i>; Kveler, K., Bock, K., Colombo, P., Domany, T., Ferrari, E., & Hartman, A. (2014). 
+                        <i> Conceptual Framework and Architecture for Privacy Audit. Privacy Technologies & Policy</i>; 
+                        Rodrigues, M. (2015). <i>Advanced Applications of Natural Language Processing for Performing Information Extraction</i>.
+                        </i>.<br></div>
+                    <div class="refs"><a href="https://www.nltk.org/" target="_blank">NLTK · documentación oficial
+                            ↗</a><a href="https://spacy.io/usage/linguistic-features" target="_blank">spaCy · funciones
+                            lingüísticas ↗</a><a href="https://radimrehurek.com/gensim/corpora/dictionary.html"
+                            target="_blank">Gensim · Dictionary/BoW ↗</a><a
+                            href="https://radimrehurek.com/gensim/models/tfidfmodel.html" target="_blank">Gensim ·
+                            TF-IDF complementario ↗</a></div>
+                </div>
+            </aside>
+        </div>
+        <footer class="bottom"><span><b>2026</b> · Mónica Contreras</span>
+                <span>Alicaciones II · Maestría en Inteligencia Artificial | Universidad de la Salle </span></footer>
+    </div>
+    <script>
+        const conceptLib = {tok: ['nltk', 'spacy', 'textblob'], stop: ['nltk', 'spacy'], lem: ['nltk', 'spacy'], pos: ['nltk', 'spacy', 'textblob'], vec: ['gensim', 'spacy'], ner: ['spacy'], mod: ['transformers']};
+        const libConcept = {nltk: ['tok', 'stop', 'lem', 'pos'], spacy: ['tok', 'stop', 'lem', 'pos', 'ner', 'vec'], gensim: ['vec'], transformers: ['mod'], textblob: ['tok', 'pos']};
+        const pipeConcept = {3: 'tok', 4: 'stop', 5: 'lem'};
+
+        function clearAll() {
+            document.querySelectorAll('.acc.active, .node.active, .word.active, .lemma.active, .step.active, .app.active').forEach(x => x.classList.remove('active'));
+            const sentenceText = document.querySelector('.sentence-text');
+            if (sentenceText) sentenceText.classList.remove('show-tokens');
+            const stepDetail = document.querySelector('#step-detail');
+            if (stepDetail) stepDetail.innerHTML = `<span class="tagline">Selecciona una etapa numérica</span>La explicación detallada aparecerá aquí.`;
+        }
+
+        function activate(cs, ls, fromApp = false) {
+            cs = [...new Set(cs)];
+            ls = [...new Set(ls)];
+            document.querySelectorAll('[data-c]').forEach(x => x.classList.toggle('active', cs.includes(x.dataset.c)));
+            document.querySelectorAll('[data-lib]').forEach(x => x.classList.toggle('active', ls.includes(x.dataset.lib)));
+
+            document.querySelectorAll('.step').forEach(stepEl => {
+                const pIdx = stepEl.dataset.p;
+                const mappedConcept = pipeConcept[pIdx];
+                if (mappedConcept && cs.includes(mappedConcept)) {
+                    stepEl.classList.add('active');
+                }
+            });
+
+            const sentenceText = document.querySelector('.sentence-text');
+            if (sentenceText) {
+                if (cs.includes('tok')) {
+                    sentenceText.classList.add('show-tokens');
+                } else {
+                    sentenceText.classList.remove('show-tokens');
+                }
+            }
+
+            if (!fromApp) {
+                document.querySelectorAll('.app').forEach(x => {
+                    const ac = appConcept[x.dataset.app] || [];
+                    const al = appLib[x.dataset.app] || [];
+                    const matchC = ac.some(c => cs.includes(c));
+                    const matchL = al.some(l => ls.includes(l));
+                    if (matchC || matchL) {
+                        x.classList.add('active');
+                    }
+                });
+            }
+        }
+
+        const appConcept = {class: ['vec', 'mod'], archive: ['ner'], sentiment: ['mod']};
+        const appLib = {class: ['transformers', 'textblob'], archive: ['spacy'], sentiment: ['textblob', 'transformers']};
+
+        function select(cs, ls) {clearAll(); activate(cs, ls);}
+        function selectConcept(k) {
+            const accEl = document.querySelector(`.acc[data-c="${k}"]`);
+            if (accEl && accEl.classList.contains('active')) {
+                clearAll();
+            } else {
+                select([k], conceptLib[k] || []);
+            }
+        }
+
+        document.querySelectorAll('.acc[data-c] .acc-head').forEach(x => x.addEventListener('click', e => {
+            e.stopPropagation();
+            selectConcept(x.parentElement.dataset.c);
+        }));
+
+        document.querySelectorAll('.node[data-c]').forEach(x => x.addEventListener('click', e => {
+            e.stopPropagation();
+            selectConcept(x.dataset.c);
+        }));
+
+        document.querySelectorAll('.word[data-c], .lemma[data-c]').forEach(x => x.addEventListener('click', e => {
+            e.stopPropagation();
+            selectConcept(x.dataset.c);
+        }));
+
+        document.querySelectorAll('.acc[data-lib] .acc-head').forEach(x => x.addEventListener('click', () => {
+            const k = x.parentElement.dataset.lib;
+            const libEl = x.parentElement;
+            if (libEl.classList.contains('active')) {
+                clearAll();
+            } else {
+                select(libConcept[k] || [], [k]);
+            }
+        }));
+
+        const ptext = [
+            ['1. Texto Crudo (Entrada)', 'Los datos originales ingresan al sistema, como un documento de Word, un guion o la transcripción de un audio sin ninguna modificación.'],
+            ['2. Conversión a Minúsculas', 'El sistema cambia todo el texto a letras minúsculas. Esto evita que la computadora crea que "Película" y "película" son dos conceptos diferentes.'],
+            ['3. Limpieza de Puntuación', 'Se eliminan los puntos, comas, signos de exclamación y caracteres especiales, ya que a la computadora solo le importan las palabras.'],
+            ['4. Tokenización', 'La computadora "corta" las oraciones largas y las separa en partes más pequeñas (generalmente palabras individuales), llamadas "Tokens".'],
+            ['5. Eliminación de Palabras de Parada (Stopwords)', 'Se borran las palabras muy comunes (el, la, los, y, en) que sirven para unir la oración pero que no le dicen nada importante a la computadora sobre el tema central.'],
+            ['6. Lematización y Stemming', 'A las palabras restantes se les busca su raíz original. Por ejemplo, "actuaron", "actuando" y "actuación" se simplifican a su forma base: "actuar".']
+        ];
+
+        document.querySelectorAll('.step').forEach(x => x.addEventListener('click', () => {
+            const wasActive = x.classList.contains('active');
+            clearAll();
+            if (!wasActive) {
+                x.classList.add('active');
+                const d = ptext[x.dataset.p];
+                document.querySelector('#step-detail').innerHTML = `<span class="tagline">${d[0]}</span>${d[1]}`;
+                const pIdx = x.dataset.p;
+                const mappedConcept = pipeConcept[pIdx];
+                const cs = mappedConcept ? [mappedConcept] : [];
+                const ls = [];
+
+                if (pIdx == '3') {ls.push('nltk', 'spacy', 'textblob');}
+                if (pIdx == '4' || pIdx == '5') {ls.push('nltk', 'spacy');}
+                activate(cs, ls);
+            }
+        }));
+
+        document.querySelectorAll('.app').forEach(x => x.addEventListener('click', () => {
+            const was = x.classList.contains('active');
+            clearAll();
+            if (!was) {
+                x.classList.add('app-active', 'active');
+                x.classList.add('active');
+                activate(appConcept[x.dataset.app] || [], appLib[x.dataset.app] || [], true);
+            }
+        }));
+    </script>
+</body>
+
+</html>
